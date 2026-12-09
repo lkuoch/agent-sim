@@ -90,7 +90,8 @@ static const struct { unsigned long bit; const char *name; } kTraits[] = {
 };
 
 static int emitted;
-static void emit(id e) {
+// group: a container view that carries an identifier; its children are emitted after it
+static void emit_as(id e, bool group) {
 	Rect f = frame_of(e);
 	if (f.w <= 0 || f.h <= 0) return;
 	const char *label = utf8(get(e, "accessibilityLabel")), *value = utf8(get(e, "accessibilityValue"));
@@ -112,8 +113,10 @@ static void emit(id e) {
 	for (size_t i = 0; i < sizeof kTraits / sizeof *kTraits; i++)
 		if (traits & kTraits[i].bit) { if (k++) puts_(","); putstr(kTraits[i].name); }
 	if (kind(e, "UITextField") || kind(e, "UITextView")) { if (k++) puts_(","); putstr("text-field"); }
+	if (group) { if (k++) puts_(","); putstr("group"); }
 	putf("],\"frame\":[%.1f,%.1f,%.1f,%.1f]}", f.x, f.y, f.w, f.h);
 }
+static void emit(id e) { emit_as(e, false); }
 
 // the web views on screen (their content is in WebContent's answer)
 static Rect g_webviews[16];
@@ -152,6 +155,8 @@ static void walk(id o, int depth) {
 		emit(o);
 		return;
 	}
+	// React Native puts a testID on a plain container view, and the simulator's own tree lists it: so does this one
+	if (kind(o, "UIView") && get(o, "accessibilityIdentifier")) emit_as(o, true);
 	id kids = get(o, "accessibilityElements");
 	if (kids && count(kids)) {
 		for (unsigned long i = 0, n = count(kids); i < n; i++) walk(at(kids, i), depth + 1);
@@ -506,8 +511,10 @@ static void added(const struct mach_header *mh, intptr_t slide) {
 		start();
 	}
 }
+#ifndef AGENTSIM_AX_TEST  // hooks/test.sh builds the walk alone, with no signal handler
 __attribute__((constructor)) static void init(void) {
 	// a process that is not an app or WebContent never answers; one that is answers once start() has run
 	signal(SIGUSR2, SIG_IGN);
 	_dyld_register_func_for_add_image(added);
 }
+#endif

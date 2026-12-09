@@ -9,6 +9,9 @@
 - `status` reports a phone whose Darling server exited as crashed, and commands that read the screen say how to
   restart it, instead of timing out.
 - The README opens with the dino-game clip.
+- `snapshot` lists a container view that has an identifier, such as a React Native view with a `testID`, as an
+  element with the `group` trait. Its children still follow. Before, only accessibility elements were listed, so an
+  identifier that the simulator's own tree shows was missing. `hooks/test.sh` tests the walk on a Mac.
 
 ## 0.1.0
 
