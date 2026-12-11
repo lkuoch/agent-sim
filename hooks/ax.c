@@ -143,7 +143,7 @@ static double ms_now(void) {
 }
 
 static void walk(id o, int depth) {
-	if (!o || depth > 60 || emitted > 2000) return;
+	if (!o || depth > 256 || emitted > 2000) return;
 	g_visits++;
 	if (getb(o, "accessibilityElementsHidden")) return;
 	if (kind(o, "UIView") && (getb(o, "isHidden") || getd(o, "alpha") < 0.01)) return;
